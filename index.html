@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#080b20">
+  <title>Misión Cósmica</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="app">
+    <header class="top">
+      <a class="brand" href="#"><span class="brand-mark">✦</span><span>MISIÓN <b>CÓSMICA</b></span></a>
+      <div class="best">MEJOR PUNTUACIÓN <strong id="best">0</strong></div>
+    </header>
+
+    <section class="hero">
+      <div class="eyebrow"><span></span> ARCADE SPACE ADVENTURE</div>
+      <h1>El universo<br>te está <em>llamando.</em></h1>
+      <p>Pilota tu nave, esquiva meteoritos y recoge energía estelar.<br>¿Hasta dónde puedes llegar?</p>
+    </section>
+
+    <section class="hud">
+      <div class="hud-card"><small>PUNTOS</small><b id="score">0000</b></div>
+      <div class="hud-card"><small>ENERGÍA</small><b id="energy">0 <i>✦</i></b></div>
+      <div class="hud-card"><small>NIVEL</small><b id="level">01</b></div>
+      <div class="hud-card"><small>TIEMPO</small><b id="time">00:45</b></div>
+    </section>
+
+    <section class="game-frame">
+      <canvas id="game" aria-label="Área de juego Misión Cósmica"></canvas>
+      <div class="overlay" id="overlay">
+        <div class="overlay-content">
+          <div class="planet">✦</div>
+          <div class="tag">TRANSMISIÓN RECIBIDA</div>
+          <h2 id="overlayTitle">Tu misión<br><span>comienza aquí.</span></h2>
+          <p id="overlayText">Esquiva los meteoritos y recoge estrellas<br>para conseguir la máxima puntuación.</p>
+          <button id="startBtn">INICIAR MISIÓN <span>↗</span></button>
+          <div class="controls-hint">MOVER: <kbd>←</kbd> <kbd>→</kbd> o <kbd>A</kbd> <kbd>D</kbd> · MÓVIL: TOCA LOS LADOS</div>
+        </div>
+      </div>
+      <div class="game-label">SECTOR 07 <span>•</span> GALAXIA ORION</div>
+    </section>
+
+    <div class="bottom">
+      <div class="tip"><span>✧</span> CONSEJO: las estrellas doradas valen puntos extra.</div>
+      <button id="pauseBtn" class="pause" disabled>Ⅱ PAUSAR</button>
+    </div>
+    <footer>MISSION CONTROL <span>✦</span> EXPLORA · ESQUIVA · SOBREVIVE</footer>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>

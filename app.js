@@ -1,0 +1,32 @@
+const canvas=document.getElementById("game"),ctx=canvas.getContext("2d");
+const $=id=>document.getElementById(id);
+let W=0,H=0,stars=[],rocks=[],sparks=[],score=0,energy=0,level=1,time=45,playing=false,paused=false,last=0,spawn=0,raf=0;
+let keys={},pointerX=null,ship={x:0,y:0,w:30,h:36},best=Number(localStorage.getItem("mision-cosmica-best")||0);
+$("best").textContent=best;
+function resize(){const r=canvas.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2);W=r.width;H=r.height;canvas.width=Math.round(W*d);canvas.height=Math.round(H*d);ctx.setTransform(d,0,0,d,0,0);ship.y=H-58;if(!ship.x)ship.x=W/2;}
+window.addEventListener("resize",resize);resize();
+function rand(a,b){return a+Math.random()*(b-a)}
+function reset(){score=0;energy=0;level=1;time=45;spawn=0;stars=[];rocks=[];sparks=[];ship.x=W/2;ship.y=H-58;updateHUD();}
+function updateHUD(){$("score").textContent=String(score).padStart(4,"0");$("energy").innerHTML=energy+' <i>✦</i>';$("level").textContent=String(level).padStart(2,"0");$("time").textContent="00:"+String(Math.max(0,time)).padStart(2,"0");}
+function start(){cancelAnimationFrame(raf);reset();playing=true;paused=false;$("overlay").style.display="none";$("pauseBtn").disabled=false;$("pauseBtn").textContent="Ⅱ PAUSAR";last=performance.now();raf=requestAnimationFrame(loop);}
+function finish(){playing=false;paused=false;$("pauseBtn").disabled=true;if(score>best){best=score;localStorage.setItem("mision-cosmica-best",best);$("best").textContent=best;}
+$("overlay").innerHTML=`<div class="overlay-content"><div class="planet">✦</div><div class="tag">MISIÓN FINALIZADA</div><h2>${score>=180?"¡LEYENDA GALÁCTICA!":score>=90?"¡GRAN PILOTO!":"¡BUEN INTENTO, PILOTO!"}</h2><p>Conseguiste <b>${score}</b> puntos y recogiste <b>${energy}</b> estrellas.<br>Tu mejor puntuación es <b>${best}</b>.</p><button id="againBtn">VOLVER A JUGAR <span>↗</span></button><div class="controls-hint">LA GALAXIA TE ESPERA</div></div>`;
+$("overlay").style.display="grid";$("againBtn").addEventListener("click",start);}
+function spawnItem(){const isStar=Math.random()<.38;const item={x:rand(20,W-20),y:-25,r:isStar?10:rand(13,22),speed:rand(125,205)+level*17,spin:rand(0,6.28),type:isStar?"star":"rock"};(isStar?stars:rocks).push(item);}
+function burst(x,y,color){for(let i=0;i<9;i++)sparks.push({x,y,vx:rand(-90,90),vy:rand(-100,80),life:.55,color});}
+function drawShip(){ctx.save();ctx.translate(ship.x,ship.y);ctx.fillStyle="#53e7f0";ctx.shadowColor="#53e7f0";ctx.shadowBlur=18;ctx.beginPath();ctx.moveTo(0,-20);ctx.lineTo(17,15);ctx.lineTo(0,9);ctx.lineTo(-17,15);ctx.closePath();ctx.fill();ctx.shadowBlur=0;ctx.fillStyle="#d7fbff";ctx.beginPath();ctx.ellipse(0,-3,5,9,0,0,Math.PI*2);ctx.fill();ctx.fillStyle="#ffad6e";ctx.beginPath();ctx.moveTo(-5,13);ctx.lineTo(0,26+Math.random()*6);ctx.lineTo(5,13);ctx.fill();ctx.restore();}
+function drawBackground(dt){ctx.fillStyle="#080d25";ctx.fillRect(0,0,W,H);for(const s of stars){s.y+=s.speed*dt;if(s.y>H){s.y=0;s.x=Math.random()*W;}ctx.fillStyle=`rgba(190,215,255,${s.a})`;ctx.fillRect(s.x,s.y,s.size,s.size);}if(stars.length<85)for(let i=stars.length;i<85;i++)stars.push({x:Math.random()*W,y:Math.random()*H,speed:rand(12,45),size:rand(.7,2),a:rand(.25,.85)});}
+function drawRock(o){ctx.save();ctx.translate(o.x,o.y);o.spin+=.7/60;ctx.rotate(o.spin);ctx.fillStyle="#a06b75";ctx.strokeStyle="#f0a0a0";ctx.lineWidth=1.5;ctx.beginPath();for(let i=0;i<8;i++){const a=i*Math.PI/4,r=o.r*(i%2?.83:1);ctx.lineTo(Math.cos(a)*r,Math.sin(a)*r);}ctx.closePath();ctx.fill();ctx.stroke();ctx.fillStyle="#d69a9b55";ctx.beginPath();ctx.arc(-o.r*.25,-o.r*.2,o.r*.25,0,Math.PI*2);ctx.fill();ctx.restore();}
+function drawStar(o){ctx.save();ctx.translate(o.x,o.y);ctx.rotate(o.spin);ctx.shadowColor="#ffdf76";ctx.shadowBlur=18;ctx.fillStyle="#ffdf76";ctx.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,r=i%2?o.r*.45:o.r;ctx.lineTo(Math.cos(a)*r,Math.sin(a)*r);}ctx.closePath();ctx.fill();ctx.restore();}
+function loop(now){if(!playing||paused)return;const dt=Math.min((now-last)/1000,.035);last=now;time-=dt;if(time<=0){time=0;updateHUD();finish();return;}level=Math.min(6,1+Math.floor(score/35));drawBackground(dt);
+let dir=(keys.ArrowLeft||keys.a?-1:0)+(keys.ArrowRight||keys.d?1:0);if(pointerX!==null)ship.x+=(pointerX-ship.x)*Math.min(1,dt*12);else ship.x+=dir*300*dt;ship.x=Math.max(20,Math.min(W-20,ship.x));
+spawn-=dt;if(spawn<=0){spawnItem();spawn=Math.max(.24,.82-level*.09);}
+for(let i=rocks.length-1;i>=0;i--){let o=rocks[i];o.y+=o.speed*dt;drawRock(o);if(Math.hypot(o.x-ship.x,o.y-ship.y)<o.r+13){burst(ship.x,ship.y,"#ff8b9c");rocks.splice(i,1);score=Math.max(0,score-5);ship.x=Math.max(20,Math.min(W-20,ship.x+rand(-40,40)));}else if(o.y>H+30)rocks.splice(i,1);}
+for(let i=stars.length-1;i>=0;i--){let o=stars[i];o.y+=o.speed*dt;drawStar(o);if(Math.hypot(o.x-ship.x,o.y-ship.y)<o.r+15){energy++;score+=10;burst(o.x,o.y,"#ffdf76");stars.splice(i,1);}else if(o.y>H+20)stars.splice(i,1);}
+for(let i=sparks.length-1;i>=0;i--){let p=sparks[i];p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt;ctx.globalAlpha=Math.max(0,p.life*1.8);ctx.fillStyle=p.color;ctx.fillRect(p.x,p.y,3,3);ctx.globalAlpha=1;if(p.life<=0)sparks.splice(i,1);}
+drawShip();updateHUD();raf=requestAnimationFrame(loop);}
+function togglePause(){if(!playing)return;paused=!paused;if(paused){cancelAnimationFrame(raf);$("pauseBtn").textContent="▶ CONTINUAR";$("overlay").innerHTML='<div class="overlay-content"><div class="planet">Ⅱ</div><div class="tag">MISIÓN EN PAUSA</div><h2>Respira,<br><span>piloto.</span></h2><p>Tu nave está esperando.</p><button id="resumeBtn">CONTINUAR <span>↗</span></button></div>';$("overlay").style.display="grid";$("resumeBtn").addEventListener("click",togglePause);}else{$("overlay").style.display="none";$("pauseBtn").textContent="Ⅱ PAUSAR";last=performance.now();raf=requestAnimationFrame(loop);}}
+$("startBtn").addEventListener("click",start);$("pauseBtn").addEventListener("click",togglePause);
+window.addEventListener("keydown",e=>{if(["ArrowLeft","ArrowRight"," "].includes(e.key))e.preventDefault();keys[e.key]=true;});window.addEventListener("keyup",e=>keys[e.key]=false);
+canvas.addEventListener("pointerdown",e=>{const r=canvas.getBoundingClientRect();pointerX=e.clientX-r.left;});canvas.addEventListener("pointermove",e=>{if(e.buttons){const r=canvas.getBoundingClientRect();pointerX=e.clientX-r.left;}});canvas.addEventListener("pointerup",()=>pointerX=null);canvas.addEventListener("pointercancel",()=>pointerX=null);
+drawBackground(0);
